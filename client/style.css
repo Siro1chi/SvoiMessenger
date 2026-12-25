@@ -58,6 +58,8 @@ input[type="color"] { height: 42px; padding: 4px; }
 .file-btn { background: var(--bg); border: 1px dashed var(--border); color: var(--text); margin-bottom: 8px; }
 .link-btn { background: none; border: none; color: var(--muted); width: 100%; margin-top: 10px; cursor: pointer; }
 .error-text { color: #f87171; font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
+.update-banner { background: linear-gradient(90deg, #0284c7, #1d4ed8); color: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; }
+.update-btn { background: #fff; color: #0f172a; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
 
 .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-sec); border-bottom: 1px solid var(--border); }
 .conn-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; }

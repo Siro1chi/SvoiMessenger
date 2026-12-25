@@ -76,6 +76,27 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (urlPath === '/version.json') {
+    const verFile = path.join(__dirname, 'version.json');
+    const raw = fs.existsSync(verFile) ? fs.readFileSync(verFile, 'utf8') : '{"apkVersion":1,"webVersion":"1.0.0"}';
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(raw);
+    return;
+  }
+
+  if (urlPath.startsWith('/ota/')) {
+    const allowed = ['index.html', 'style.css', 'app.js', 'db.js'];
+    const fname = path.basename(urlPath);
+    const fpath = path.join(__dirname, 'public', fname);
+    if (!allowed.includes(fname) || !fs.existsSync(fpath)) {
+      res.writeHead(404); res.end('Not found'); return;
+    }
+    const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript' };
+    res.writeHead(200, { 'Content-Type': (types[path.extname(fname)] || 'text/plain') + '; charset=utf-8', 'Cache-Control': 'no-cache' });
+    fs.createReadStream(fpath).pipe(res);
+    return;
+  }
+
   const apkPath = path.join(__dirname, 'Shard.apk');
 
   if (urlPath === '/Shard.apk' || urlPath === '/download/Shard.apk') {

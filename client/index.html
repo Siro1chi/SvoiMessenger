@@ -46,6 +46,10 @@
     </div>
   </section>
   <section id="main-screen" class="screen">
+    <div id="update-banner" class="update-banner hidden">
+      <span id="update-banner-text">Доступно обновление Shard</span>
+      <button id="btn-install-update" class="update-btn" type="button">Обновить</button>
+    </div>
     <header class="top-bar">
       <div><h2 id="screen-title">Чаты</h2><span id="conn-status" class="conn-badge offline">Оффлайн</span></div>
       <div class="top-actions"><button id="btn-new-group" class="icon-btn" title="Новая группа">+ Группа</button></div>
@@ -68,6 +72,8 @@
           <div class="field"><label>Тема оформления</label><select id="theme-select"><option value="dark">Темная (MAX Night)</option><option value="light">Светлая</option><option value="amoled">Черная AMOLED</option></select></div>
           <div class="field"><label>Акцентный цвет</label><input id="accent-color" type="color" value="#3b82f6" /></div>
           <div class="field"><label>Фон чата</label><select id="wallpaper-select"><option value="default">Стандартный</option><option value="dots">Точки</option><option value="gradient">Градиент</option></select></div>
+          <button id="btn-check-update" class="secondary-btn" type="button">Проверить обновления</button>
+          <div id="app-version-label" class="subtitle" style="margin-top:8px;margin-bottom:4px">Версия: 1.0.0</div>
           <button id="btn-logout" class="danger-btn" type="button">Выйти из аккаунта</button>
         </div>
       </div>
@@ -107,7 +113,8 @@
       <div class="row-btns"><button id="btn-cancel-group" class="secondary-btn">Отмена</button><button id="btn-confirm-group" class="primary-btn">Создать</button></div>
     </div>
   </div>
+  <script src="ota-loader.js"></script>
   <script src="db.js"></script>
-  <script src="app.js"></script>
+  <script>if (!window.__SHARD_OTA_BOOT__ || !window.__SHARD_OTA_BOOT__()) { var s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s); }</script>
 </body>
 </html>

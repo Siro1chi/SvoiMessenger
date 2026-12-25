@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+const CURRENT_APK_VERSION = 1;
+const BUILTIN_WEB_VERSION = '1.0.0';
 
 const state = {
   ws: null,
@@ -349,6 +351,67 @@ function isSafeMedia(url) {
   if (typeof url !== 'string') return false;
   return /^data:(image\/(png|jpeg|jpg|webp|gif)|audio\/(webm|ogg|mp4|mpeg|wav));base64,[A-Za-z0-9+/=]+$/.test(url);
 }
+
+function getHttpBaseUrl() {
+  return state.serverUrl.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://').replace(/\/$/, '');
+}
+
+async function checkForUpdates(manual) {
+  const base = getHttpBaseUrl();
+  const btn = $('btn-check-update');
+  if (manual && btn) btn.textContent = 'Проверка...';
+  try {
+    const res = await fetch(base + '/version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const info = await res.json();
+    const curWeb = localStorage.getItem('shard_web_ver') || BUILTIN_WEB_VERSION;
+
+    if (info.apkVersion && Number(info.apkVersion) > CURRENT_APK_VERSION) {
+      const banner = $('update-banner');
+      if (banner) {
+        $('update-banner-text').textContent = `Вышла новая версия Shard (APK v${info.apkVersion})`;
+        $('btn-install-update').onclick = () => window.open(base + '/download', '_blank');
+        banner.classList.remove('hidden');
+      }
+      if (manual && btn) btn.textContent = `Доступен APK v${info.apkVersion}`;
+      return;
+    }
+
+    if (info.webVersion && info.webVersion !== curWeb) {
+      if (manual && btn) btn.textContent = `Загрузка v${info.webVersion}...`;
+      const [jsRes, cssRes] = await Promise.all([
+        fetch(base + '/ota/app.js?v=' + encodeURIComponent(info.webVersion), { cache: 'no-store' }),
+        fetch(base + '/ota/style.css?v=' + encodeURIComponent(info.webVersion), { cache: 'no-store' })
+      ]);
+      if (jsRes.ok && cssRes.ok) {
+        const [jsText, cssText] = await Promise.all([jsRes.text(), cssRes.text()]);
+        if (jsText.includes('CURRENT_APK_VERSION')) {
+          localStorage.setItem('shard_ota_js', jsText);
+          localStorage.setItem('shard_ota_css', cssText);
+          localStorage.setItem('shard_web_ver', info.webVersion);
+          const banner = $('update-banner');
+          if (banner) {
+            $('update-banner-text').textContent = `Обновление v${info.webVersion} загружено`;
+            $('btn-install-update').textContent = 'Перезапустить';
+            $('btn-install-update').onclick = () => location.reload();
+            banner.classList.remove('hidden');
+          }
+          if (manual) location.reload();
+          return;
+        }
+      }
+    }
+    if (manual && btn) {
+      btn.textContent = 'Установлена последняя версия ✓';
+      setTimeout(() => { btn.textContent = 'Проверить обновления'; }, 3000);
+    }
+  } catch (e) {
+    if (manual && btn) {
+      btn.textContent = 'Сервер не отвечает (попробуйте позже)';
+      setTimeout(() => { btn.textContent = 'Проверить обновления'; }, 3000);
+    }
+  }
+}
 // ANCHOR_APP_PART3
 function compressImage(file, maxSize = 900, quality = 0.78) {
   return new Promise((resolve) => {
@@ -496,6 +559,9 @@ function initUI() {
   $('btn-new-group').onclick = () => { const list = $('group-members-checklist'); list.innerHTML = ''; state.users.filter(u => u.nick !== state.me).forEach(u => { const lbl = document.createElement('label'); lbl.className = 'check-row'; const safeNick = escapeHtml(u.nick); lbl.innerHTML = `<input type="checkbox" value="${safeNick}" /> <span>${safeNick}</span>`; list.appendChild(lbl); }); $('group-modal').classList.remove('hidden'); };
   $('btn-cancel-group').onclick = () => $('group-modal').classList.add('hidden');
   $('btn-confirm-group').onclick = async () => { const title = $('group-name-input').value.trim() || 'Общий чат'; const checked = Array.from($('group-members-checklist').querySelectorAll('input:checked')).map(i => i.value); if (!checked.length) return alert('Выбери участников'); const members = [state.me, ...checked]; const id = 'grp_' + uid(); await LocalDB.put('chats', { id, type: 'group', title, members, unread: 0, updatedAt: Date.now(), lastText: 'Группа создана' }); $('group-modal').classList.add('hidden'); $('group-name-input').value = ''; await renderChats(); await openChat(id); };
+  const curWebVer = localStorage.getItem('shard_web_ver') || BUILTIN_WEB_VERSION;
+  if ($('app-version-label')) $('app-version-label').textContent = `Версия: ${curWebVer} (APK v${CURRENT_APK_VERSION})`;
+  if ($('btn-check-update')) $('btn-check-update').onclick = () => checkForUpdates(true);
   $('btn-logout').onclick = () => { state.me = ''; state.pass = ''; state.role = 'user'; localStorage.removeItem('svoi_nick'); localStorage.removeItem('svoi_pass'); localStorage.removeItem('svoi_role'); $('nav-admin').classList.add('hidden'); if (state.ws) state.ws.close(); showScreen('auth-screen'); };
   renderStickers();
   if (state.me && state.pass) { $('me-nick').textContent = state.me; if (state.role === 'admin') $('nav-admin').classList.remove('hidden'); showScreen('main-screen'); renderChats(); connectWS(); }
