@@ -24,6 +24,15 @@ function saveJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
 }
 
+let bufferSaveTimer = null;
+function scheduleBufferSave() {
+  if (bufferSaveTimer) return;
+  bufferSaveTimer = setTimeout(() => {
+    bufferSaveTimer = null;
+    fs.writeFile(BUFFER_FILE, JSON.stringify(transitQueue), 'utf8', () => {});
+  }, 500);
+}
+
 function hashPassword(pass, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(pass, salt, 64).toString('hex');
   return { salt, hash };
@@ -44,7 +53,7 @@ function enqueueMessage(targetUser, packet) {
     transitQueue[targetUser].shift();
   }
   transitQueue[targetUser].push(packet);
-  saveJson(BUFFER_FILE, transitQueue);
+  scheduleBufferSave();
 }
 
 function flushQueue(userId, ws) {
@@ -59,13 +68,43 @@ const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
-  if (req.url === '/ping') {
+  const urlPath = (req.url || '/').split('?')[0];
+
+  if (urlPath === '/ping') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('pong');
     return;
   }
+
+  const apkPath = path.join(__dirname, 'Shard.apk');
+
+  if (urlPath === '/Shard.apk' || urlPath === '/download/Shard.apk') {
+    if (!fs.existsSync(apkPath)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('APK файл пока не загружен на сервер');
+      return;
+    }
+    const stat = fs.statSync(apkPath);
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Length': stat.size,
+      'Content-Disposition': 'attachment; filename="Shard.apk"',
+      'Cache-Control': 'no-cache'
+    });
+    fs.createReadStream(apkPath).pipe(res);
+    return;
+  }
+
+  if (urlPath === '/download' || urlPath === '/app') {
+    const exists = fs.existsSync(apkPath);
+    const sizeMb = exists ? (fs.statSync(apkPath).size / (1024 * 1024)).toFixed(1) + ' МБ' : 'не загружен';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Скачать Shard</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070b14;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;padding:20px}.card{background:#111827;border:1px solid #1e293b;border-radius:28px;padding:36px 28px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.6)}.logo{width:84px;height:84px;margin:0 auto 18px;border-radius:22px;background:linear-gradient(135deg,#0f172a,#1e3a8a);border:2px solid #38bdf8;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;color:#bae6fd;box-shadow:0 0 25px rgba(56,189,248,0.25)}h1{margin:0 0 8px;font-size:26px}p{color:#94a3b8;font-size:14px;line-height:1.5;margin:0 0 24px}.btn{display:block;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:15px 24px;border-radius:16px;box-shadow:0 8px 20px rgba(37,99,235,0.4)}.meta{margin-top:14px;font-size:12px;color:#64748b}</style></head><body><div class="card"><div class="logo">S</div><h1>Shard</h1><p>Закрытый мессенджер для своих без следов на сервере</p>${exists ? `<a class="btn" href="/Shard.apk">Скачать для Android</a><div class="meta">Версия 1.0 • APK • ${sizeMb}</div>` : `<div class="meta">Сборка APK временно недоступна</div>`}</div></body></html>`);
+    return;
+  }
+
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ ok: true, service: 'SvoiMessenger Relay' }));
+  res.end(JSON.stringify({ ok: true, service: 'Shard Relay' }));
 });
 
 const wss = new WebSocket.Server({ server, maxPayload: 15 * 1024 * 1024 });
@@ -208,9 +247,12 @@ wss.on('connection', (ws) => {
         delete users[target];
         delete transitQueue[target];
         saveJson(USERS_FILE, users);
-        saveJson(BUFFER_FILE, transitQueue);
+        scheduleBufferSave();
         const targetWs = onlineUsers.get(target);
-        if (targetWs) targetWs.close();
+        if (targetWs) {
+          try { targetWs.send(JSON.stringify({ type: 'banned' })); } catch {}
+          targetWs.close();
+        }
       }
       broadcastDirectory();
       return;
@@ -250,7 +292,7 @@ wss.on('connection', (ws) => {
       if (transitQueue[currentUser]) {
         transitQueue[currentUser] = transitQueue[currentUser].filter(m => !ackIds.has(m.id));
         if (transitQueue[currentUser].length === 0) delete transitQueue[currentUser];
-        saveJson(BUFFER_FILE, transitQueue);
+        scheduleBufferSave();
       }
     }
   });
@@ -262,6 +304,16 @@ wss.on('connection', (ws) => {
     }
   });
 });
+
+function flushBufferSync() {
+  if (bufferSaveTimer) {
+    clearTimeout(bufferSaveTimer);
+    bufferSaveTimer = null;
+  }
+  saveJson(BUFFER_FILE, transitQueue);
+}
+process.on('SIGINT', () => { flushBufferSync(); process.exit(0); });
+process.on('SIGTERM', () => { flushBufferSync(); process.exit(0); });
 
 server.listen(PORT, () => {
   console.log('SvoiMessenger Relay listening on port ' + PORT);

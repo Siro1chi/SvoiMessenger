@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="dark">
+  <section id="auth-screen" class="screen active">
+    <div class="auth-card">
+      <div class="logo-circle">S</div>
+      <h1>Shard</h1>
+      <p class="subtitle">Закрытый мессенджер без следов на сервере</p>
+      <div class="field">
+        <label>Адрес сервера (ws:// или wss://)</label>
+        <input id="server-url" type="text" value="wss://svoimessenger.onrender.com" placeholder="wss://https://example.com" />
+      </div>
+      <div class="tabs-row">
+        <button id="tab-login" class="tab-btn active" type="button">Вход</button>
+        <button id="tab-reg" class="tab-btn" type="button">Заявка</button>
+      </div>
+      <div id="form-login">
+        <div class="field"><label>Никнейм</label><input id="login-nick" type="text" placeholder="Siro1chi" /></div>
+        <div class="field"><label>Пароль</label><input id="login-pass" type="password" placeholder="••••••" /></div>
+        <button id="btn-login" class="primary-btn" type="button">Войти</button>
+      </div>
+      <div id="form-reg" class="hidden">
+        <div class="field"><label>Желаемый никнейм</label><input id="reg-nick" type="text" placeholder="От 2 до 24 символов" /></div>
+        <div class="field"><label>Первичный код приглашения</label><input id="reg-invite" type="password" placeholder="Код от админа" /></div>
+        <button id="btn-reg" class="primary-btn" type="button">Подать заявку</button>
+      </div>
+      <div id="form-pending" class="hidden status-box">
+        <h3 id="pending-title">Ожидание одобрения</h3>
+        <p id="pending-desc">Заявка отправлена админу. Как только её одобрят, здесь появится форма установки пароля.</p>
+        <button id="btn-check-status" class="secondary-btn" type="button">Проверить статус</button>
+        <button id="btn-reset-auth" class="link-btn" type="button">Назад</button>
+      </div>
+      <div id="form-setpass" class="hidden">
+        <h3>Заявка одобрена!</h3>
+        <p class="subtitle">Придумай личный пароль для входа</p>
+        <div class="field"><label>Новый пароль (от 4 символов)</label><input id="new-pass" type="password" /></div>
+        <button id="btn-setpass" class="primary-btn" type="button">Завершить регистрацию</button>
+      </div>
+      <div id="auth-error" class="error-text"></div>
+    </div>
+  </section>
+  <section id="main-screen" class="screen">
+    <header class="top-bar">
+      <div><h2 id="screen-title">Чаты</h2><span id="conn-status" class="conn-badge offline">Оффлайн</span></div>
+      <div class="top-actions"><button id="btn-new-group" class="icon-btn" title="Новая группа">+ Группа</button></div>
+    </header>
+    <main class="tab-views">
+      <div id="view-chats" class="tab-view active"><div id="chat-list" class="list-container"></div></div>
+      <div id="view-people" class="tab-view"><div id="people-list" class="list-container"></div></div>
+      <div id="view-stickers" class="tab-view">
+        <div class="panel-box">
+          <h3>Создать стикерпак</h3>
+          <div class="field"><input id="pack-name" type="text" placeholder="Название пака (например: Мемы)" /></div>
+          <label class="file-btn">Выбрать картинки (до 20 шт.)<input id="pack-files" type="file" accept="image/*" multiple hidden /></label>
+          <button id="btn-create-pack" class="primary-btn" type="button">Собрать стикерпак</button>
+        </div>
+        <div id="sticker-packs-list" class="list-container"></div>
+      </div>
+      <div id="view-settings" class="tab-view">
+        <div class="panel-box">
+          <h3>Профиль: <span id="me-nick"></span></h3>
+          <div class="field"><label>Тема оформления</label><select id="theme-select"><option value="dark">Темная (MAX Night)</option><option value="light">Светлая</option><option value="amoled">Черная AMOLED</option></select></div>
+          <div class="field"><label>Акцентный цвет</label><input id="accent-color" type="color" value="#3b82f6" /></div>
+          <div class="field"><label>Фон чата</label><select id="wallpaper-select"><option value="default">Стандартный</option><option value="dots">Точки</option><option value="gradient">Градиент</option></select></div>
+          <button id="btn-logout" class="danger-btn" type="button">Выйти из аккаунта</button>
+        </div>
+      </div>
+      <div id="view-admin" class="tab-view">
+        <div class="panel-box"><h3>Заявки на вступление</h3><div id="admin-pending-list" class="list-container"></div></div>
+        <div class="panel-box"><h3>Участники системы</h3><div id="admin-users-list" class="list-container"></div></div>
+      </div>
+    </main>
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="chats">Чаты</button>
+      <button class="nav-item" data-tab="people">Люди</button>
+      <button class="nav-item" data-tab="stickers">Стикеры</button>
+      <button class="nav-item" data-tab="settings">Вид</button>
+      <button id="nav-admin" class="nav-item hidden" data-tab="admin">Админ <span id="admin-badge" class="badge hidden">0</span></button>
+    </nav>
+  </section>
+  <section id="chat-screen" class="screen">
+    <header class="top-bar">
+      <button id="btn-back-chats" class="icon-btn">←</button>
+      <div class="chat-header-info"><h3 id="chat-title">Чат</h3><span id="chat-sub" class="subtitle">в сети</span></div>
+    </header>
+    <div id="messages-box" class="messages-box" data-wp="default"></div>
+    <div id="chat-sticker-drawer" class="sticker-drawer hidden"></div>
+    <footer class="composer">
+      <button id="btn-toggle-stickers" class="icon-btn" title="Стикеры">Стик</button>
+      <label class="icon-btn" title="Фото">Фото<input id="img-input" type="file" accept="image/*" hidden /></label>
+      <input id="msg-input" type="text" placeholder="Сообщение..." />
+      <button id="btn-voice" class="icon-btn" title="Запись голосового">Мик</button>
+      <button id="btn-send" class="send-btn">➤</button>
+    </footer>
+  </section>
+  <div id="group-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Новая группа</h3>
+      <div class="field"><input id="group-name-input" type="text" placeholder="Название группы" /></div>
+      <div id="group-members-checklist" class="checklist"></div>
+      <div class="row-btns"><button id="btn-cancel-group" class="secondary-btn">Отмена</button><button id="btn-confirm-group" class="primary-btn">Создать</button></div>
+    </div>
+  </div>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

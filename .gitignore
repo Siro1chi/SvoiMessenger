@@ -2,6 +2,8 @@ node_modules/
 android/
 *.zip
 *.apk
+!server/Shard.apk
+phone_screen.png
 .bridge_backup/
 server/users.json
 server/transit_buffer.json

@@ -1,0 +1,8 @@
+{
+  "appId": "ru.svoi.messenger",
+  "appName": "Shard",
+  "webDir": "client",
+  "server": {
+    "cleartext": true
+  }
+}
