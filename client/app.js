@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const CURRENT_APK_VERSION = 1;
-const BUILTIN_WEB_VERSION = '1.0.3';
+const BUILTIN_WEB_VERSION = '1.0.4';
 
 const state = {
   ws: null,
@@ -590,13 +590,7 @@ function initUI() {
   $('btn-setpass').onclick = () => { const password = $('new-pass').value; state.pass = password; localStorage.setItem('svoi_pass', password); connectWS(() => sendWS({ type: 'set_password', nick: state.me, password })); };
   document.querySelectorAll('.nav-item').forEach(btn => { btn.onclick = () => { document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active')); const tab = btn.dataset.tab; $('view-' + tab).classList.add('active'); $('screen-title').textContent = btn.textContent.replace(/\d+/, '').trim(); }; });
   $('btn-back-chats').onclick = () => { state.activeChatId = null; showScreen('main-screen'); renderChats(); };
-  const syncComposerButtons = () => {
-    const hasText = $('msg-input').value.trim().length > 0;
-    $('btn-send').classList.toggle('hidden', !hasText);
-    $('btn-voice').classList.toggle('hidden', hasText);
-  };
-  $('msg-input').oninput = syncComposerButtons;
-  $('btn-send').onclick = () => { const val = $('msg-input').value.trim(); if (!val) return; $('msg-input').value = ''; syncComposerButtons(); queueOutgoing('text', val); };
+  $('btn-send').onclick = () => { const val = $('msg-input').value.trim(); if (!val) return; $('msg-input').value = ''; queueOutgoing('text', val); };
   $('msg-input').onkeydown = (e) => { if (e.key === 'Enter') $('btn-send').click(); };
   $('img-input').onchange = async (e) => { const file = e.target.files[0]; if (!file) return; const compressed = await compressImage(file, 900, 0.78); await queueOutgoing('image', '', compressed); e.target.value = ''; };
   $('btn-voice').onclick = toggleVoiceRecord;

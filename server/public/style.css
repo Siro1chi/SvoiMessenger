@@ -110,7 +110,7 @@ input[type="color"] { height: 42px; padding: 4px; }
 .icon-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
 .circle-action-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--bg-sec); border: 1px solid var(--border); color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.12s, background 0.15s; }
 .circle-action-btn.send-mode { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 16px; }
-.circle-action-btn.recording { background: #dc2626; border-color: #dc2626; color: #fff; transform: scale(1.08); }
+.circle-action-btn.recording, .pill-icon-btn.recording { background: #dc2626; border-color: #dc2626; color: #fff; transform: scale(1.08); }
 .tick-read { color: #7dd3fc; font-weight: 700; }
 
 .sticker-drawer { height: 190px; overflow-y: auto; background: var(--bg-sec); border-top: 1px solid var(--border); padding: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

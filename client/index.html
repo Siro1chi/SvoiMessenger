@@ -101,11 +101,11 @@
     <footer class="composer">
       <div class="composer-pill">
         <button id="btn-toggle-stickers" class="pill-icon-btn" type="button" title="Стикеры">☺</button>
-        <input id="msg-input" type="text" placeholder="Сообщение" autocomplete="off" />
+        <input id="msg-input" type="text" placeholder="Сообщение" enterkeyhint="send" autocomplete="off" />
         <label class="pill-icon-btn" title="Прикрепить фото">📎<input id="img-input" type="file" accept="image/*" hidden /></label>
+        <button id="btn-voice" class="pill-icon-btn" type="button" title="Голосовое сообщение">🎤</button>
       </div>
-      <button id="btn-voice" class="circle-action-btn" type="button" title="Голосовое сообщение">🎤</button>
-      <button id="btn-send" class="circle-action-btn send-mode hidden" type="button" title="Отправить">➤</button>
+      <button id="btn-send" class="circle-action-btn send-mode" type="button" title="Отправить">➤</button>
     </footer>
   </section>
   <div id="group-modal" class="modal hidden">
