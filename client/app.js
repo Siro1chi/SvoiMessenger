@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const CURRENT_APK_VERSION = 1;
-const BUILTIN_WEB_VERSION = '1.0.0';
+const BUILTIN_WEB_VERSION = '1.0.1';
 
 const state = {
   ws: null,
@@ -160,6 +160,7 @@ async function handleServerEvent(data) {
     const msg = await LocalDB.get('messages', data.id);
     if (msg) {
       msg.status = 'sent';
+      if (data.serverTs) { msg.ts = data.serverTs; msg.orderTs = data.serverTs; }
       await LocalDB.put('messages', msg);
       if (state.activeChatId === msg.chatId) await renderMessages(msg.chatId);
     }
@@ -208,7 +209,7 @@ async function receiveIncomingMessage(m) {
   if (state.activeChatId !== chatId) chat.unread = (chat.unread || 0) + 1;
   await LocalDB.put('chats', chat);
 
-  await LocalDB.put('messages', { ...m, chatId, incoming: true });
+  await LocalDB.put('messages', { ...m, chatId, orderTs: Date.now(), incoming: true });
   if (document.hidden || state.activeChatId !== chatId) {
     if (window.SvoiNative && window.SvoiNative.notify) {
       const notifTitle = isGroup ? `${chatTitle} (${m.from})` : m.from;
@@ -230,7 +231,7 @@ async function queueOutgoing(kind, text = '', media = null, stickerMeta = null) 
   const msgObj = {
     id, from: state.me, chatId: chat.id, chatType: chat.type,
     groupName: chat.type === 'group' ? chat.title : null,
-    members: chat.members, kind, text, media, stickerMeta, ts, status: 'pending'
+    members: chat.members, kind, text, media, stickerMeta, ts, orderTs: ts, status: 'pending'
   };
 
   await LocalDB.put('messages', msgObj);

@@ -280,6 +280,7 @@ wss.on('connection', (ws) => {
     }
 
     if (data.type === 'msg') {
+      const serverNow = Date.now();
       const packet = {
         id: data.id,
         from: currentUser,
@@ -291,10 +292,10 @@ wss.on('connection', (ws) => {
         text: data.text || '',
         media: data.media || null,
         stickerMeta: data.stickerMeta || null,
-        ts: data.ts || Date.now()
+        ts: serverNow
       };
 
-      ws.send(JSON.stringify({ type: 'sent_ack', id: packet.id }));
+      ws.send(JSON.stringify({ type: 'sent_ack', id: packet.id, serverTs: serverNow }));
 
       const targets = Array.isArray(data.targets) ? data.targets : [];
       for (const target of targets) {
