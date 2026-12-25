@@ -317,6 +317,18 @@ wss.on('connection', (ws) => {
         scheduleBufferSave();
       }
     }
+
+    if (data.type === 'read_receipt') {
+      const targets = Array.isArray(data.targets) ? data.targets : (data.to ? [data.to] : []);
+      const receipt = { type: 'read_receipt', from: currentUser, chatId: data.chatId, ids: data.ids || [] };
+      for (const target of targets) {
+        if (target === currentUser || !users[target]) continue;
+        const targetWs = onlineUsers.get(target);
+        if (targetWs && targetWs.readyState === WebSocket.OPEN) {
+          targetWs.send(JSON.stringify(receipt));
+        }
+      }
+    }
   });
 
   ws.on('close', () => {

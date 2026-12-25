@@ -99,11 +99,13 @@
     <div id="messages-box" class="messages-box" data-wp="default"></div>
     <div id="chat-sticker-drawer" class="sticker-drawer hidden"></div>
     <footer class="composer">
-      <button id="btn-toggle-stickers" class="icon-btn" title="Стикеры">Стик</button>
-      <label class="icon-btn" title="Фото">Фото<input id="img-input" type="file" accept="image/*" hidden /></label>
-      <input id="msg-input" type="text" placeholder="Сообщение..." />
-      <button id="btn-voice" class="icon-btn" title="Запись голосового">Мик</button>
-      <button id="btn-send" class="send-btn">➤</button>
+      <div class="composer-pill">
+        <button id="btn-toggle-stickers" class="pill-icon-btn" type="button" title="Стикеры">☺</button>
+        <input id="msg-input" type="text" placeholder="Сообщение" autocomplete="off" />
+        <label class="pill-icon-btn" title="Прикрепить фото">📎<input id="img-input" type="file" accept="image/*" hidden /></label>
+      </div>
+      <button id="btn-voice" class="circle-action-btn" type="button" title="Голосовое сообщение">🎤</button>
+      <button id="btn-send" class="circle-action-btn send-mode hidden" type="button" title="Отправить">➤</button>
     </footer>
   </section>
   <div id="group-modal" class="modal hidden">
