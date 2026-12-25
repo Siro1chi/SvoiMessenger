@@ -1,0 +1,7 @@
+node_modules/
+android/
+*.zip
+*.apk
+.bridge_backup/
+server/users.json
+server/transit_buffer.json

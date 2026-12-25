@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: svoi-messenger-relay
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_NICK
+        value: Siro1chi
+      - key: ADMIN_PASS
+        value: admin2026
+      - key: INVITE_PASS
+        value: svoi2026
