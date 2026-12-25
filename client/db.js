@@ -77,7 +77,12 @@ const LocalDB = {
       const req = idx.getAll(chatId);
       req.onsuccess = () => {
         const list = req.result || [];
-        list.sort((a, b) => (a.orderTs || a.ts) - (b.orderTs || b.ts));
+        list.sort((a, b) => {
+          if (a.orderTs && !b.orderTs) return 1;
+          if (!a.orderTs && b.orderTs) return -1;
+          if (a.orderTs && b.orderTs) return a.orderTs - b.orderTs;
+          return (a.ts || 0) - (b.ts || 0);
+        });
         resolve(list);
       };
       req.onerror = (e) => reject(e.target.error);

@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const CURRENT_APK_VERSION = 1;
-const BUILTIN_WEB_VERSION = '1.0.1';
+const BUILTIN_WEB_VERSION = '1.0.2';
 
 const state = {
   ws: null,
@@ -322,6 +322,12 @@ function renderPeople() {
 
 async function renderMessages(chatId) {
   const msgs = await LocalDB.getMessagesByChat(chatId);
+  msgs.sort((a, b) => {
+    if (a.orderTs && !b.orderTs) return 1;
+    if (!a.orderTs && b.orderTs) return -1;
+    if (a.orderTs && b.orderTs) return a.orderTs - b.orderTs;
+    return (a.ts || 0) - (b.ts || 0);
+  });
   const box = $('messages-box');
   box.innerHTML = '';
   for (const m of msgs) {
@@ -563,6 +569,12 @@ function initUI() {
   const curWebVer = localStorage.getItem('shard_web_ver') || BUILTIN_WEB_VERSION;
   if ($('app-version-label')) $('app-version-label').textContent = `Версия: ${curWebVer} (APK v${CURRENT_APK_VERSION})`;
   if ($('btn-check-update')) $('btn-check-update').onclick = () => checkForUpdates(true);
+  if ($('btn-clear-history')) $('btn-clear-history').onclick = async () => {
+    if (!confirm('Удалить все локальные чаты и сообщения?')) return;
+    await LocalDB.clearAll();
+    await renderChats();
+    alert('История очищена');
+  };
   $('btn-logout').onclick = () => { state.me = ''; state.pass = ''; state.role = 'user'; localStorage.removeItem('svoi_nick'); localStorage.removeItem('svoi_pass'); localStorage.removeItem('svoi_role'); $('nav-admin').classList.add('hidden'); if (state.ws) state.ws.close(); showScreen('auth-screen'); };
   renderStickers();
   if (state.me && state.pass) { $('me-nick').textContent = state.me; if (state.role === 'admin') $('nav-admin').classList.remove('hidden'); showScreen('main-screen'); renderChats(); connectWS(); }
