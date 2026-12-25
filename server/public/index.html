@@ -95,6 +95,7 @@
     <header class="top-bar">
       <button id="btn-back-chats" class="icon-btn">←</button>
       <div class="chat-header-info"><h3 id="chat-title">Чат</h3><span id="chat-sub" class="subtitle">в сети</span></div>
+      <button id="btn-clear-chat" class="icon-btn" type="button" title="Очистить чат">🗑</button>
     </header>
     <div id="messages-box" class="messages-box" data-wp="default"></div>
     <div id="chat-sticker-drawer" class="sticker-drawer hidden"></div>
@@ -114,6 +115,15 @@
       <div class="field"><input id="group-name-input" type="text" placeholder="Название группы" /></div>
       <div id="group-members-checklist" class="checklist"></div>
       <div class="row-btns"><button id="btn-cancel-group" class="secondary-btn">Отмена</button><button id="btn-confirm-group" class="primary-btn">Создать</button></div>
+    </div>
+  </div>
+  <div id="msg-action-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="msg-action-title">Действие с сообщением</h3>
+      <p id="msg-action-preview" class="subtitle" style="text-align:left;margin:8px 0 14px;word-break:break-word"></p>
+      <button id="btn-del-me" class="secondary-btn" type="button">Удалить только у меня</button>
+      <button id="btn-del-all" class="danger-btn" type="button">Удалить у всех</button>
+      <button id="btn-del-cancel" class="link-btn" type="button">Отмена</button>
     </div>
   </div>
   <script src="ota-loader.js"></script>

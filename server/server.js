@@ -329,6 +329,28 @@ wss.on('connection', (ws) => {
         }
       }
     }
+
+    if (data.type === 'delete_msg' || data.type === 'clear_chat') {
+      const targets = Array.isArray(data.targets) ? data.targets : [];
+      const ctrlPacket = {
+        id: 'ctrl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: data.type,
+        from: currentUser,
+        chatId: data.chatId || null,
+        chatType: data.chatType || 'direct',
+        msgId: data.msgId || null,
+        ts: Date.now()
+      };
+      for (const target of targets) {
+        if (target === currentUser || !users[target] || users[target].status !== 'approved') continue;
+        const targetWs = onlineUsers.get(target);
+        if (targetWs && targetWs.readyState === WebSocket.OPEN) {
+          targetWs.send(JSON.stringify({ type: 'msg', message: ctrlPacket }));
+        } else {
+          enqueueMessage(target, ctrlPacket);
+        }
+      }
+    }
   });
 
   ws.on('close', () => {

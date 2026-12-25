@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const CURRENT_APK_VERSION = 1;
-const BUILTIN_WEB_VERSION = '1.0.4';
+const BUILTIN_WEB_VERSION = '1.0.5';
 
 const state = {
   ws: null,
@@ -206,6 +206,17 @@ async function flushOutbox() {
 }
 // ANCHOR_APP_PART2
 async function receiveIncomingMessage(m) {
+  if (m.type === 'delete_msg' && m.msgId) {
+    await LocalDB.remove('messages', m.msgId);
+    if (state.activeChatId) await renderMessages(state.activeChatId);
+    await renderChats();
+    return;
+  }
+  if (m.type === 'clear_chat') {
+    const targetChatId = m.chatType === 'group' ? m.chatId : [state.me, m.from].sort().join('__');
+    await clearSingleChatLocal(targetChatId);
+    return;
+  }
   const exists = await LocalDB.get('messages', m.id);
   if (exists) return;
 
@@ -378,9 +389,50 @@ async function renderMessages(chatId) {
     const tick = isOut ? (m.status === 'read' ? ' <span class="tick-read">✓✓</span>' : (m.status === 'sent' ? ' ✓' : ' ⏳')) : '';
     row.innerHTML = `${!isOut && m.chatType === 'group' ? `<div class="msg-sender">${escapeHtml(m.from)}</div>` : ''}
       <div class="bubble">${content}<div class="msg-meta">${time}${tick}</div></div>`;
+    row.querySelector('.bubble').onclick = (e) => {
+      if (e.target.tagName === 'AUDIO') return;
+      openMessageActions(m);
+    };
     box.appendChild(row);
   }
   box.scrollTop = box.scrollHeight;
+}
+
+async function clearSingleChatLocal(chatId) {
+  const msgs = await LocalDB.getMessagesByChat(chatId);
+  for (const item of msgs) await LocalDB.remove('messages', item.id);
+  const chat = await LocalDB.get('chats', chatId);
+  if (chat) {
+    chat.lastText = '';
+    chat.unread = 0;
+    await LocalDB.put('chats', chat);
+  }
+  if (state.activeChatId === chatId) await renderMessages(chatId);
+  await renderChats();
+}
+
+function openMessageActions(m) {
+  const modal = $('msg-action-modal');
+  if (!modal) return;
+  $('msg-action-title').textContent = 'Удалить сообщение?';
+  $('msg-action-preview').textContent = m.kind === 'text' ? (m.text || '').slice(0, 80) : `[${m.kind}]`;
+  modal.classList.remove('hidden');
+  $('btn-del-cancel').onclick = () => modal.classList.add('hidden');
+  $('btn-del-me').onclick = async () => {
+    modal.classList.add('hidden');
+    await LocalDB.remove('messages', m.id);
+    if (state.activeChatId) await renderMessages(state.activeChatId);
+    await renderChats();
+  };
+  $('btn-del-all').onclick = async () => {
+    modal.classList.add('hidden');
+    await LocalDB.remove('messages', m.id);
+    const chat = await LocalDB.get('chats', m.chatId);
+    const targets = chat ? chat.members.filter(u => u !== state.me) : [];
+    sendWS({ type: 'delete_msg', chatId: m.chatId, chatType: m.chatType || 'direct', msgId: m.id, targets });
+    if (state.activeChatId) await renderMessages(state.activeChatId);
+    await renderChats();
+  };
 }
 
 function escapeHtml(s) {
@@ -590,6 +642,26 @@ function initUI() {
   $('btn-setpass').onclick = () => { const password = $('new-pass').value; state.pass = password; localStorage.setItem('svoi_pass', password); connectWS(() => sendWS({ type: 'set_password', nick: state.me, password })); };
   document.querySelectorAll('.nav-item').forEach(btn => { btn.onclick = () => { document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active')); const tab = btn.dataset.tab; $('view-' + tab).classList.add('active'); $('screen-title').textContent = btn.textContent.replace(/\d+/, '').trim(); }; });
   $('btn-back-chats').onclick = () => { state.activeChatId = null; showScreen('main-screen'); renderChats(); };
+  if ($('btn-clear-chat')) $('btn-clear-chat').onclick = async () => {
+    if (!state.activeChatId) return;
+    const chat = await LocalDB.get('chats', state.activeChatId);
+    if (!chat) return;
+    const modal = $('msg-action-modal');
+    $('msg-action-title').textContent = 'Очистить переписку?';
+    $('msg-action-preview').textContent = `Чат: ${chat.title}`;
+    modal.classList.remove('hidden');
+    $('btn-del-cancel').onclick = () => modal.classList.add('hidden');
+    $('btn-del-me').onclick = async () => {
+      modal.classList.add('hidden');
+      await clearSingleChatLocal(chat.id);
+    };
+    $('btn-del-all').onclick = async () => {
+      modal.classList.add('hidden');
+      await clearSingleChatLocal(chat.id);
+      const targets = chat.members.filter(u => u !== state.me);
+      sendWS({ type: 'clear_chat', chatId: chat.id, chatType: chat.type, targets });
+    };
+  };
   $('btn-send').onclick = () => { const val = $('msg-input').value.trim(); if (!val) return; $('msg-input').value = ''; queueOutgoing('text', val); };
   $('msg-input').onkeydown = (e) => { if (e.key === 'Enter') $('btn-send').click(); };
   $('img-input').onchange = async (e) => { const file = e.target.files[0]; if (!file) return; const compressed = await compressImage(file, 900, 0.78); await queueOutgoing('image', '', compressed); e.target.value = ''; };
