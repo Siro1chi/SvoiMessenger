@@ -565,8 +565,9 @@ function initUI() {
   $('btn-logout').onclick = () => { state.me = ''; state.pass = ''; state.role = 'user'; localStorage.removeItem('svoi_nick'); localStorage.removeItem('svoi_pass'); localStorage.removeItem('svoi_role'); $('nav-admin').classList.add('hidden'); if (state.ws) state.ws.close(); showScreen('auth-screen'); };
   renderStickers();
   if (state.me && state.pass) { $('me-nick').textContent = state.me; if (state.role === 'admin') $('nav-admin').classList.remove('hidden'); showScreen('main-screen'); renderChats(); connectWS(); }
+  setTimeout(() => checkForUpdates(false), 2500);
 }
-window.addEventListener('DOMContentLoaded', initUI);
+if (document.readyState === 'loading') { window.addEventListener('DOMContentLoaded', initUI); } else { initUI(); }
 
 
 
